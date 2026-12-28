@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#080406">
+<title>Цветок из слов</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Onest:wght@600&display=swap">
+<style>
+body{margin:0}
+:root{color-scheme:dark;--bg:#080406;--a:#ff5c9c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:#fff3f8;font:500 13px/22px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
+h1{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top,0px));margin:0;padding-inline:max(16px,env(safe-area-inset-left,0px));text-align:center;font:600 clamp(46px,min(15vw,9.5vh),80px)/1.2 Onest,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em;color:#fff3f8;text-shadow:0 0 28px #f0307f8c;pointer-events:none}
+#code{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:480px;margin-inline:auto;background:linear-gradient(#1b0d14,#100709);border:1px solid #47222f;border-radius:18px;overflow:hidden;box-shadow:0 0 50px #f0307f2e;pointer-events:none}
+#code p{margin:0;padding:9px 18px 8px;color:#c58fa5;border-bottom:1px solid #351a24}
+pre{margin:0;height:154px;overflow:hidden;font:inherit;position:relative;-webkit-mask:linear-gradient(#0000,#000 26%,#000 74%,#0000);mask:linear-gradient(#0000,#000 26%,#000 74%,#0000)}
+pre div{display:flex;padding-inline:0 14px;white-space:pre;color:#e6d3dc}
+pre div::before{content:attr(data-n);flex:none;width:42px;padding-right:14px;text-align:right;color:#7d5265}
+pre div:first-child{margin-top:66px}pre div:last-child{margin-bottom:66px}
+pre .on{background:linear-gradient(90deg,#f0307f45,#f0307f0d)}pre .on::before{color:#ffb3d1}
+pre i{font-style:normal;color:#ff6fa8}pre b{font-weight:500;color:#ffd98a}pre s{text-decoration:none;color:#a3798b}pre u{text-decoration:none;color:#ffb8d5}
+@media(max-height:620px){pre{height:110px}pre div:first-child{margin-top:44px}pre div:last-child{margin-bottom:44px}}
+</style>
+
+<script>
+/* внутри Telegram: на всю высоту, чёрная шапка, свайп по цветку не закрывает окно */
+function tg(){try{const w=Telegram.WebApp;w.ready();w.expand();w.setHeaderColor('#080406');w.setBackgroundColor('#080406');w.disableVerticalSwipes()}catch(e){}}
+</script>
+<script async src="https://telegram.org/js/telegram-web-app.js" onload="tg()"></script>
+</head>
+<body>
+<canvas id="c" role="button" tabindex="0" aria-label="Лотос из слов «для тебя». Нажмите, чтобы его унесло ветром"></canvas>
+<h1 id="who">Эля</h1>
+<div id="code" aria-hidden="true"><p>лотос.js</p><pre></pre></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), cv=$('#c'), g=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* слой: [лепестков, длина, полуширина, раскрытие, чашечка] */
+const FLOWERS={
+  lotus:{n:'Лотос',e:1.1,q:.85,ruf:0,heart:.2,L:[[6,.6,.2,.78,.85],[8,.88,.27,1.07,.65],[8,1.1,.34,1.36,.45]]}
+};
+const COLORS={
+  pink:{n:'Розовый',r:['#260616','#8c1148','#f0307f','#ff9cc4','#fff3f8']},
+  red:{n:'Алый',r:['#260407','#8a0d18','#f02a35','#ff8f86','#fff2ee']},
+  violet:{n:'Сиреневый',r:['#170928','#4f2390','#9b5cf0','#cfaeff','#f8f2ff']},
+  white:{n:'Белый',r:['#151418','#55525c','#a9a5b0','#e4e1e8','#ffffff']},
+  gold:{n:'Золотой',r:['#261303','#8a4a05','#f5a50f','#ffd968','#fff8dc']},
+  blue:{n:'Синий',r:['#06102a','#123d92','#2f7df2','#93c5ff','#f0f8ff']}
+};
+const HEART=['#2b1a04','#7a4e08','#e0a21a','#ffd75e','#fff4c4'], GREEN=['#06170c','#12401f','#2c7d3c','#74c46c','#dff5c8'];
+
+/* своя фраза или цвет через ссылку: ?text=…&color=… */
+const st={text:'для тебя',flower:'lotus',color:'pink'};
+const take=o=>{if(!o)return;if(typeof o.text==='string'&&o.text.trim())st.text=o.text.trim().slice(0,28);if(FLOWERS[o.flower])st.flower=o.flower;if(COLORS[o.color])st.color=o.color};
+try{take(Object.fromEntries(new URLSearchParams(location.search)))}catch(e){}
+
+/* сетка и атлас букв */
+const LV=14;
+let H=2.5,W=0,Hh=0,dpr=1,cw=8,ch=14,cols=0,rows=0,floor=0,S=100,cx=0,cy=0;
+let zb,lv,kd,chars=[],atlas=document.createElement('canvas'),rgb=[];
+const lo=document.createElement('canvas'),lg=lo.getContext('2d'),lo2=document.createElement('canvas'),lg2=lo2.getContext('2d');
+let img;
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const ramp=(r,x)=>{const p=Math.min(.9999,x)*(r.length-1),i=p|0,f=p-i,a=hex(r[i]),b=hex(r[i+1]);return a.map((v,k)=>Math.round(v+(b[k]-v)*f))};
+
+function buildAtlas(){
+  chars=[...(st.text.replace(/\s+/g,'·')+'·')];
+  const rs=[COLORS[st.color].r,HEART,GREEN];
+  rgb=rs.map(r=>Array.from({length:LV},(_,i)=>ramp(r,i/(LV-1))));
+  atlas.width=cw*chars.length;atlas.height=ch*LV*3;
+  const a=atlas.getContext('2d');
+  a.font=`700 ${cw/.6}px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace`;
+  a.textAlign='center';a.textBaseline='middle';
+  rgb.forEach((r,k)=>r.forEach((c,l)=>{a.fillStyle=`rgb(${c})`;chars.forEach((s,i)=>a.fillText(s,cw*(i+.5),ch*(k*LV+l+.54),cw*1.15))}));
+  document.documentElement.style.setProperty('--a',COLORS[st.color].r[st.color==='white'?3:2]);
+}
+function layout(){
+  dpr=Math.min(2,devicePixelRatio||1);
+  const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+  W=cv.width=Math.round(w*dpr);Hh=cv.height=Math.round(h*dpr);
+  const y0=$('#who').getBoundingClientRect().bottom,y1=$('#code').getBoundingClientRect().top,rh=Math.max(140,y1-y0);
+  const s=Math.min(w*.41,rh/2.1);
+  S=s*dpr;cx=w/2*dpr;cy=(y0+Math.max(s*1.02,rh*.44))*dpr;
+  /* стебель уходит за окно с кодом */
+  const T=(y1-cy/dpr)/s+.12;H=Math.max(2,Math.min(7,3.8*T/Math.max(.5,3.8*.682-T*.731)));
+  cw=Math.max(4,Math.round(Math.max(4.1,Math.min(8,s/39))*dpr));ch=Math.round(cw*1.62);
+  cols=Math.ceil(W/cw);rows=Math.ceil(Hh/ch);floor=Math.min(rows,Math.ceil((y1+24)*dpr/ch));
+  zb=new Float32Array(cols*rows);lv=new Uint8Array(cols*rows);kd=new Uint8Array(cols*rows);
+  lo.width=cols;lo.height=rows;img=lg.createImageData(cols,rows);
+  lo2.width=Math.ceil(cols/5);lo2.height=Math.ceil(rows/4);
+  buildAtlas();
+}
+
+/* одна поверхность лепестка, потом копии по кругу */
+const M=9000,R=new Float32Array(M),Q=new Float32Array(M),Z=new Float32Array(M),NR=new Float32Array(M),NQ=new Float32Array(M),NZ=new Float32Array(M);
+const lx=-.4,ly=.52,lz=.755;
+let se=0,ce=1,yaw=0;
+function put(x,y,z,nx,ny,nz,base,kind){
+  const Y=z*ce+y*se,D=z*se-y*ce,f=3.8/(3.8-D);
+  const c=(cx+x*f*S)/cw|0,r=(cy-Y*f*S)/ch|0;
+  if(c<0||r<0||c>=cols||r>=floor)return;
+  const i=r*cols+c;if(D+10<=zb[i])return;
+  let a=nx,b=nz*ce+ny*se,d=nz*se-ny*ce;if(d<0){a=-a;b=-b;d=-d}
+  const l=Math.max(0,a*lx+b*ly+d*lz);
+  const s=(.17+.98*Math.pow(l,1.7))*base;
+  zb[i]=D+10;kd[i]=kind;lv[i]=1+Math.max(0,Math.min(LV-1,s*LV|0));
+}
+function surface(o){
+  const {n,len,hw,open,cup,e,q,ruf,b,phase,z0,kind,sc,shade}=o;
+  let nu=Math.ceil(len*sc*S/cw*1.2)+4,nv=Math.ceil(2*hw*sc*S/cw*1.25)+4;
+  while((nu+1)*(nv+1)>M){nu=nu*.9|0;nv=nv*.9|0}
+  const m=nv+1;let r=.02,z=0;
+  for(let a=0;a<=nu;a++){
+    const u=a/nu,th=(.85-1.75*u)*(1-b)+(open+(.5-u)*cup)*b,sn=Math.sin(th),cs=Math.cos(th);
+    if(a){r+=sn*len/nu;z+=cs*len/nu}
+    const w=hw*(.6+.4*b)*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(u,e))),q),u4=u*u*u*u;
+    for(let c=0;c<m;c++){const v=c/nv*2-1,k=.5*w*v*v+ruf*b*u4*Math.sin(v*6.5+phase*3),i=a*m+c;R[i]=r-cs*k;Z[i]=z+sn*k;Q[i]=v*w}
+  }
+  for(let a=0;a<=nu;a++)for(let c=0;c<m;c++){
+    const i=a*m+c,A=a<nu?i+m:i,B=a?i-m:i,C=c<nv?i+1:i,E=c?i-1:i;
+    const ur=R[A]-R[B],uq=Q[A]-Q[B],uz=Z[A]-Z[B],vr=R[C]-R[E],vq=Q[C]-Q[E],vz=Z[C]-Z[E];
+    const x=uq*vz-uz*vq,y=uz*vr-ur*vz,t=ur*vq-uq*vr,L=Math.hypot(x,y,t)||1;
+    NR[i]=x/L;NQ[i]=y/L;NZ[i]=t/L;
+  }
+  for(let p=0;p<n;p++){
+    const ph=p/n*Math.PI*2+phase+yaw,co=Math.cos(ph),si=Math.sin(ph),tone=shade*(p%2?1.08:.9);
+    for(let a=0;a<=nu;a++){
+      const u=a/nu,uu=.3+.8*u;
+      for(let c=0;c<m;c++){
+        const i=a*m+c,v=c/nv*2-1,v2=v*v,x=R[i]*sc,y=Q[i]*sc;
+        put(x*co-y*si,x*si+y*co,Z[i]*sc+z0,NR[i]*co-NQ[i]*si,NR[i]*si+NQ[i]*co,NZ[i],tone*uu*(.8+.5*v2*v2*v2),kind);
+      }
+    }
+  }
+}
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+function build(t){
+  zb.fill(0);lv.fill(0);
+  const F=FLOWERS[st.flower],N=F.L.length;
+  const gs=ease(.25+t/2),bl=ease((t-1)/4.2),el=.2+.62*ease((t-.9)/4.2);
+  se=Math.sin(el);ce=Math.cos(el);
+  const zh=-1.5*(1-gs),sc=.42+.58*bl,sway=calm?0:Math.sin(t*.9)*.02*bl;
+  F.L.forEach((l,i)=>{
+    const b=ease((t-1-(N-1-i)*.32)/3)*(1-(calm?0:.025*(1+Math.sin(t*.8+i))));
+    surface({n:l[0],len:l[1],hw:l[2],open:l[3]+sway,cup:l[4],e:F.e,q:F.q,ruf:F.ruf,b,phase:i*2.4+.3,z0:zh,kind:0,sc,shade:1.18-.16*i});
+  });
+  /* сердцевина */
+  const hr=F.heart*sc,hn=Math.ceil((hr*S/cw)**2*9)+30;
+  if(bl>.1)for(let i=0;i<hn;i++){
+    const k=Math.sqrt(i/hn),a=i*2.39996+yaw,x=Math.cos(a)*k,y=Math.sin(a)*k,z=Math.sqrt(1-k*k*.9);
+    put(x*hr,y*hr,zh+.05*sc+z*hr*.55,x,y,z,.62+.5*((i*13)%7)/7,1);
+  }
+  /* стебель и листья */
+  const sl=H+zh,sn=Math.ceil(sl*S/ch*2.4),rad=.042;
+  for(let i=0;i<=sn;i++){const u=i/sn,z=zh-u*sl,bx=.07*Math.sin(u*3.1);
+    for(let j=0;j<12;j++){const a=j*Math.PI/6,x=Math.cos(a),y=Math.sin(a);put(bx+x*rad,y*rad,z,x,y,0,1.05,2)}}
+  [[-1.35,.5,.95],[-1.75,3.5,1]].forEach(([z,p,len],i)=>{
+    const gl=ease((t-.6-i*.4)/2);
+    if(gl>.02)surface({n:1,len,hw:.17,open:.95,cup:-.9,e:1,q:1,ruf:0,b:gl,phase:p-yaw*.55,z0:z+zh*.2,kind:2,sc:.15+.95*gl,shade:1.35});
+  });
+}
+
+/* вывод */
+const dust=Array.from({length:26},(_,i)=>({x:(i*.6180339)%1,y:(i*.381966*1.7)%1,s:.012+.018*((i*5)%7)/7,c:i*3,l:2+i%4}));
+let dc=0,fly=null,T0=calm?9:.7,t=T0,flyT=0,last=0,spin=.35;
+function glow(){
+  const d=img.data;
+  for(let i=0,j=0;i<lv.length;i++,j+=4){const l=lv[i];if(l){const c=rgb[kd[i]][l-1],k=l/LV;d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=255*k*k}else d[j+3]=0}
+  lg.putImageData(img,0,0);
+  lg2.clearRect(0,0,lo2.width,lo2.height);lg2.drawImage(lo,0,0,lo2.width,lo2.height);
+}
+function halo(k){
+  g.imageSmoothingEnabled=true;
+  g.globalAlpha=.34*k;g.drawImage(lo2,0,0,cols*cw,rows*ch);
+  g.globalAlpha=.3*k;g.drawImage(lo,0,0,cols*cw,rows*ch);
+  g.globalAlpha=1;
+}
+const N=()=>chars.length;
+const cell=(c,k,l,x,y)=>g.drawImage(atlas,c*cw,(k*LV+l)*ch,cw,ch,x,y,cw,ch);
+function draw(){
+  g.fillStyle='#080406';g.fillRect(0,0,W,Hh);
+  if(!calm)for(const p of dust){const y=((p.y-dc*p.s*1.3)%1+1)%1;g.globalAlpha=.6*Math.sin(y*Math.PI);cell(p.c%N(),0,p.l,Math.round((p.x+.012*Math.sin(t*.5+p.c))*W),Math.round(y*Hh))}
+  g.globalAlpha=1;
+  if(fly){
+    halo(Math.max(0,1-flyT/1.3));
+    for(const p of fly){const a=flyT-p.d;
+      if(a<=0){cell(p.c,p.k,p.l,p.x,p.y);continue}
+      const f=1-a/p.life;if(f<=0)continue;
+      g.globalAlpha=f;cell(p.c,p.k,p.l,Math.round(p.x+(p.vx*a+p.vx*.9*a*a)*S),Math.round(p.y+(p.vy*a+.05*Math.sin(a*4+p.d*40))*S))}
+    g.globalAlpha=1;return;
+  }
+  halo(1);
+  for(let r=0,i=0;r<rows;r++)for(let c=0;c<cols;c++,i++)if(lv[i])cell((c+r*3)%N(),kd[i],lv[i]-1,c*cw,r*ch);
+}
+function blow(){
+  if(fly||calm)return;
+  fly=[];let a=1e9,b=0;
+  for(let i=0;i<lv.length;i++)if(lv[i]){const c=i%cols;if(c<a)a=c;if(c>b)b=c}
+  for(let i=0;i<lv.length;i++)if(lv[i]){const c=i%cols,r=i/cols|0,z=Math.random;
+    fly.push({x:c*cw,y:r*ch,c:(c+r*3)%N(),k:kd[i],l:lv[i]-1,d:(b-c)/(b-a+1)*1.2+z()*.4,vx:.25+z()*.55,vy:-.1-z()*.4,life:1.1+z()*1.1})}
+  flyT=0;
+}
+function restart(){fly=null;t=T0;flyT=0}
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=now-last;if(dt<24)return;last=now;
+  const s=Math.min(.06,dt/1000);
+  if(!W)return;
+  dc+=s;if(fly){flyT+=s;if(flyT>3.9)restart()}
+  if(!fly&&t>26)blow();
+  if(!fly){t+=s;if(!drag&&!calm)yaw+=spin*s;build(t);glow()}
+  draw();step();
+}
+
+/* строки кода */
+const code=$('#code pre');let lines=[],cur=-1;
+function writeCode(){
+  const src=`// лотос для Эли
+const слова = ${JSON.stringify(st.text)}
+
+const лепесток = (u, v) => {
+  const изгиб = бутон * (0.6 + u)
+  const край = sin(PI * u) * v
+  return точка(u, край, изгиб)
+}
+
+for (const слой of лотос) {
+  for (let i = 0; i < слой.n; i++) {
+    const угол = i / слой.n * 2 * PI
+    рисуй(лепесток, угол + время)
+  }
+}
+
+const буква = (x, y) =>
+  слова[(x + y * 3) % слова.length]
+
+расцвети(слова)
+ветер.унеси(слова)`.split('\n');
+  code.textContent='';
+  lines=src.map((l,n)=>{
+    const d=document.createElement('div'),box=document.createElement('span');let p=0;d.dataset.n=n+1;
+    for(const m of l.matchAll(/(\/\/.*)|("(?:[^"\\]|\\.)*")|\b(const|for|let|of|return)\b|(\d+(?:\.\d+)?)/g)){
+      box.append(l.slice(p,m.index));const e=document.createElement(m[1]?'s':m[2]?'u':m[3]?'i':'b');e.textContent=m[0];box.append(e);p=m.index+m[0].length}
+    box.append(l.slice(p)||(p?'':' '));d.append(box);code.append(d);return d});
+}
+let top=0;
+function step(){
+  const n=lines.length,k=fly?n-1:calm?n-2:Math.min(n-2,Math.floor(Math.max(0,t-T0)*n/6));
+  if(k!==cur){if(lines[cur])lines[cur].className='';cur=k;lines[k].className='on'}
+  const to=lines[k].offsetTop-code.clientHeight/2+11;
+  top=calm?to:top+(to-top)*.14;code.scrollTop=top;
+}
+
+/* палец, мышь, клавиатура */
+let drag=null;
+cv.onpointerdown=e=>{drag={x:e.clientX,m:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+cv.onpointermove=e=>{if(!drag)return;const d=e.clientX-drag.x;drag.m+=Math.abs(d);yaw+=d*.009;drag.x=e.clientX};
+cv.onpointerup=()=>{if(drag&&drag.m<8)blow();drag=null};
+cv.onpointercancel=()=>{drag=null};
+cv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();blow()}};
+
+writeCode();layout();
+const ro=new ResizeObserver(()=>{layout()});ro.observe(cv);ro.observe($('#who'));ro.observe($('#code'));
+$('#c').ariaLabel=`Лотос из слов «${st.text}». Нажмите, чтобы его унесло ветром`;
+if(document.fonts)document.fonts.load('700 12px "JetBrains Mono"','для').then(buildAtlas).catch(()=>{});
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
