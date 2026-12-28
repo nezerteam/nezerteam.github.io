@@ -14,7 +14,7 @@ body{margin:0}
 html,body{height:100%}
 body{background:var(--bg);color:#fff3f8;font:500 13px/22px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
-h1{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top,0px));margin:0;padding-inline:max(16px,env(safe-area-inset-left,0px));text-align:center;font:600 clamp(30px,min(11.2vw,9.5vh),80px)/1.2 Onest,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em;color:#fff3f8;text-shadow:0 0 28px #f0307f8c;pointer-events:none}
+h1{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top,0px));margin:0;padding-inline:max(16px,env(safe-area-inset-left,0px));text-align:center;font:600 clamp(46px,min(15vw,9.5vh),80px)/1.2 Onest,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em;color:#fff3f8;text-shadow:0 0 28px #f0307f8c;pointer-events:none}
 #code{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:480px;margin-inline:auto;background:linear-gradient(#1b0d14,#100709);border:1px solid #47222f;border-radius:18px;overflow:hidden;box-shadow:0 0 50px #f0307f2e;pointer-events:none}
 #code p{margin:0;padding:9px 18px 8px;color:#c58fa5;border-bottom:1px solid #351a24}
 pre{margin:0;height:154px;overflow:hidden;font:inherit;position:relative;-webkit-mask:linear-gradient(#0000,#000 26%,#000 74%,#0000);mask:linear-gradient(#0000,#000 26%,#000 74%,#0000)}
@@ -34,7 +34,7 @@ function tg(){try{const w=Telegram.WebApp;w.ready();w.expand();w.setHeaderColor(
 </head>
 <body>
 <canvas id="c" role="button" tabindex="0" aria-label="Лотос из слов «для тебя». Нажмите, чтобы его унесло ветром"></canvas>
-<h1 id="who">Водопроводка</h1>
+<h1 id="who">Эля</h1>
 <div id="code" aria-hidden="true"><p>лотос.js</p><pre></pre></div>
 
 <script>
@@ -222,7 +222,7 @@ function frame(now){
 /* строки кода */
 const code=$('#code pre');let lines=[],cur=-1;
 function writeCode(){
-  const src=`// лотос для Водопроводки
+  const src=`// лотос для Эли
 const слова = ${JSON.stringify(st.text)}
 
 const лепесток = (u, v) => {
