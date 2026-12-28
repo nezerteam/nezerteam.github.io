@@ -34,7 +34,7 @@ function tg(){try{const w=Telegram.WebApp;w.ready();w.expand();w.setHeaderColor(
 </head>
 <body>
 <canvas id="c" role="button" tabindex="0" aria-label="Лотос из слов «для тебя». Нажмите, чтобы его унесло ветром"></canvas>
-<h1 id="who">Эля</h1>
+<h1 id="who">Альвиша</h1>
 <div id="code" aria-hidden="true"><p>лотос.js</p><pre></pre></div>
 
 <script>
@@ -222,7 +222,7 @@ function frame(now){
 /* строки кода */
 const code=$('#code pre');let lines=[],cur=-1;
 function writeCode(){
-  const src=`// лотос для Эли
+  const src=`// лотос для Альвиши
 const слова = ${JSON.stringify(st.text)}
 
 const лепесток = (u, v) => {
