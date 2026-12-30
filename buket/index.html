@@ -286,7 +286,7 @@ function layout(){
   fade=[H-n.top*dpr*.6,H-(n.bottom+18)*dpr];atlas();
 }
 const ro=new ResizeObserver(layout);ro.observe(cv);layout();
-if(document.fonts)document.fonts.load('800 14px "JetBrains Mono"','эля').then(()=>W&&atlas()).catch(()=>{});
+if(document.fonts)document.fonts.load('800 14px "JetBrains Mono"','эля·').then(()=>W&&atlas()).catch(()=>{});
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());
 
 /* ---------- кадр ---------- */
